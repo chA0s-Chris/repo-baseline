@@ -21,6 +21,7 @@ Read `docs/design.md` before changing anything; it describes profiles, the kinds
 | `tests/tool/` | Tests for the tool, run as a built tool and as a packed .NET tool |
 | `tests/RepoBaseline.Tests/` | Unit tests for the tool's code |
 | `tests/release/` | Tests for `tool/pack-profiles.sh` and the release scripts |
+| `tests/plugin/` | Tests for the Git commands that step 3 of the `new-repository` skill uses to accept a target repository |
 | `RepoBaseline.slnx` | The solution with the tool's project and its unit tests |
 | `renovate/default.json` | The shared Renovate preset, described under "Renovate preset" in `docs/design.md` |
 | `renovate.json` | This repository's own Renovate configuration: the shared preset, with updates of GitHub Actions and of the versions in the profile templates |
@@ -41,6 +42,7 @@ Read `docs/design.md` before changing anything; it describes profiles, the kinds
 | Test the shared code-style scripts | `bash tests/scripts/run.sh` |
 | Test the tool | `bash tests/tool/run.sh` |
 | Test the release packing and the release scripts | `bash tests/release/run.sh` |
+| Test the repository check of the `new-repository` skill | `bash tests/plugin/run.sh` |
 | Pack a profile release | `bash tool/pack-profiles.sh <version> <output-directory>` |
 | Set up a repository with the profiles of this checkout | `dotnet run --project src/RepoBaseline -- init <path> <version> --name <Name> --type application\|library --forge github\|gitlab --repository-url <url> --target-frameworks <tfm>[;<tfm>…] --checkout .`, optionally with `--private`, `--force` and `--ref <git-ref>` |
 | Sync or check a repository with the profiles of this checkout | `dotnet run --project src/RepoBaseline -- sync <path> --checkout .` or `… check <path> --checkout .`, optionally with `--ref <git-ref>` |
@@ -57,7 +59,7 @@ The preset validator and the plugin validation need Node.js; `npx` downloads the
 
 The release tests need bash, Git, `jq`, GNU `tar`, `gzip` and `sha256sum`. They run the release scripts against stubs of `git`, `gh`, `curl` and `dotnet` with a local bare repository as `origin`, so they need no network access.
 
-CI runs the unit tests, the three test suites, the Renovate validation and the plugin validation with these commands, checks the workflows with `actionlint`, and packs the profile release archive and the tool as workflow artifacts, with the versions `0.0.0-dev.<short commit>` and `0.0.0-dev.g<short commit>`. The packed-tool test runs against that tool package, which CI passes in `TOOL_PACKAGE_DIR` and `TOOL_PACKAGE_VERSION`; without them, the test packs the tool itself. Keep the workflow and this table in sync.
+CI runs the unit tests, the four test suites, the Renovate validation and the plugin validation with these commands, checks the workflows with `actionlint`, and packs the profile release archive and the tool as workflow artifacts, with the versions `0.0.0-dev.<short commit>` and `0.0.0-dev.g<short commit>`. The packed-tool test runs against that tool package, which CI passes in `TOOL_PACKAGE_DIR` and `TOOL_PACKAGE_VERSION`; without them, the test packs the tool itself. Keep the workflow and this table in sync.
 
 ## Publishing a Release
 

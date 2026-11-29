@@ -38,7 +38,7 @@ The tool and the profile content have separate versions: `dotnet-tools.json` pin
 
 ### Setting up a repository
 
-The quickest way is the agent skill `new-repository` in this repository's Claude Code plugin. It asks for the inputs that `init` needs, runs `init` with the latest release, creates the projects, fills in the local parts, and runs the checks of the layout guide before it asks to create the first commit. It never creates a remote repository or pushes. Install the plugin once, then invoke the skill. It asks for the target directory, which must be new, empty, or a Git repository without commits whose only entry is `.git`, and must not be inside another Git work tree:
+The quickest way is the agent skill `new-repository` in this repository's Claude Code plugin. It asks for the inputs that `init` needs, runs `init` with the latest release, creates the projects, fills in the local parts, and runs the checks of the layout guide before it asks to create the first commit. It never creates a remote repository or pushes. Install the plugin once, then invoke the skill. It asks for the target directory, which must be new, empty, or a Git repository whose `HEAD` has no commit, with no branch or tag and an empty index, and whose only entry is `.git`, and must not be inside another Git work tree:
 
 ```text
 /plugin marketplace add chA0s-Chris/repo-baseline

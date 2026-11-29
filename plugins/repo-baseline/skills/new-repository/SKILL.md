@@ -57,7 +57,7 @@ Ask for the target directory and resolve it to an absolute physical path, withou
 
 - a directory that does not exist yet,
 - an empty directory, or
-- a Git repository rooted exactly at the target (`git -C <target> rev-parse --show-toplevel` prints the target's physical path) whose only entry is `.git`, that has no commits (`git -C <target> rev-parse -q --verify HEAD` fails and `git -C <target> for-each-ref` prints nothing) and whose index is empty (`git -C <target> ls-files` prints nothing).
+- a Git repository rooted exactly at the target (`git -C <target> rev-parse --show-toplevel` prints the target's physical path) whose only entry is `.git`, whose `HEAD` names no commit (`git -C <target> rev-parse -q --verify HEAD` fails), that has no branch or tag (`git -C <target> for-each-ref refs/heads refs/tags` prints nothing) and whose index is empty (`git -C <target> ls-files` prints nothing). Refs in other namespaces, such as those that an agent host creates, do not make the repository unacceptable.
 
 Refuse, and write nothing:
 
