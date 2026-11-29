@@ -7,9 +7,10 @@ using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
 /// <summary>
-/// A template with its placeholders filled in, at its final target path.
+/// A template with its placeholders filled in, at its final target path. <paramref name="Note"/> tells the user how init
+/// changed the text beyond the placeholders, or is <c>null</c>.
 /// </summary>
-internal sealed record RenderedTemplate(String Path, String Text, Boolean Executable, String Source);
+internal sealed record RenderedTemplate(String Path, String Text, Boolean Executable, String Source, String? Note = null);
 
 /// <summary>
 /// Placeholders in created-once templates: <c>{{Name}}</c> and the other names that <see cref="Values"/> defines.
