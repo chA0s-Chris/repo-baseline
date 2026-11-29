@@ -1,0 +1,47 @@
+# Update the ReSharper tool in the template and let Renovate keep the template versions current
+
+## Rationale
+
+The `dotnet-tools.json` template of the `dotnet` profile pins `jetbrains.resharper.globaltools` `2026.2.3.1`. In an ASP.NET Core project that targets `net11.0`, that version cannot load the ASP.NET Core 11 analyzers, so `./cleanup_code.sh` logs a Roslyn `AssemblyLoading` error for every analyzer load (24 errors for `--all` in a repository with one web and one test project). The script still exits with `0` and applies the cleanup, but the output looks like a failure. The issue reports that `2026.3.0.2` logs no errors and makes the same changes. See [issue #52](https://github.com/chA0s-Chris/repo-baseline/issues/52).
+
+The versions in the templates (`dotnet-tools.json`, `global.json`, `Directory.Packages.props`) only change by hand, because this repository's `renovate.json` enables only the `github-actions` manager. The goal is to pin the fixed ReSharper version now and let Renovate propose updates of the template versions from now on, so that new repositories do not start with outdated tools.
+
+## Acceptance Criteria
+
+- [x] `profiles/dotnet/templates/dotnet-tools.json` pins `jetbrains.resharper.globaltools` at `2026.3.0.2`; the other entries and the `{{ToolVersion}}` placeholder of `chaos.repobaseline` are unchanged.
+- [x] `init` run against the changed template writes a valid `dotnet-tools.json` that pins `jetbrains.resharper.globaltools` at `2026.3.0.2`. The tool reads the profiles from Git objects, not from the working tree, so the check uses an isolated fixture: create `tmp/` if it does not exist, copy the changed `profiles/` directory into a new Git repository under `tmp/` with one commit, and run the `init` command from `AGENTS.md` with `--checkout <fixture> --ref HEAD` into an empty directory under `tmp/`. The generated `dotnet-tools.json` parses as JSON, pins ReSharper at `2026.3.0.2`, and has the real tool version instead of the `{{ToolVersion}}` placeholder for `chaos.repobaseline`.
+- [x] `renovate.json` enables the `nuget` manager in addition to `github-actions`, and limits it with `nuget.includePaths` to files under the profile templates (`profiles/*/templates/**`). A Renovate dry run against the checkout (`renovate --platform=local` with `LOG_LEVEL=debug`, at the pinned version `44.181.5`) reports exactly `profiles/dotnet/templates/dotnet-tools.json`, `profiles/dotnet/templates/global.json` and `profiles/dotnet/templates/Directory.Packages.props` as `nuget` package files, and no `nuget` package file outside `profiles/*/templates/`, such as `profiles/dotnet/files/.repo-baseline/Tests.props` or the projects under `src/` and `tests/`. The `github-actions` package files (the four workflows under `.github/workflows/`) are still reported.
+- [x] `chaos.repobaseline` in the templates is excluded from updates in `renovate.json`, because its version is a placeholder that `init` fills in. The dry run logs `Dependency: chaos.repobaseline, is disabled` and no lookup error for it.
+- [x] The Renovate validation command from `AGENTS.md` (`renovate-config-validator --strict --no-global renovate/default.json renovate.json`) passes.
+- [x] The row for `renovate.json` in the structure table of `AGENTS.md` no longer says that Renovate is limited to GitHub Actions, and the documentation (`docs/design.md`, under "Renovate preset", and the `TOOL-5` entry in `docs/decisions.md`) states that this repository's own Renovate configuration keeps the template versions current and that a change reaches repositories only with the next profile release. The documents stay consistent with each other.
+- [x] No test needs to change: `bash tests/tool/run.sh` still passes with the changed files. Its "real profiles" cases copy this working tree's `profiles/` into a Git fixture, run `init` for every type and forge, and check that the generated `dotnet-tools.json` resolves the `chaos.repobaseline` placeholder to the running tool version, so they exercise the changed template. They do not assert the ReSharper pin, which the exact JSON check in the `init` criterion above provides. This is a version and configuration change without new behavior in the tool, so no new automated test is added.
+
+## Technical Details
+
+**Version.** `2026.3.0.2` is the newest stable `jetbrains.resharper.globaltools` on nuget.org at planning time (checked against the flat-container index; `2026.3.0` and `2026.3.0.1` are older) and the version for which the issue reports a clean run. Pin exactly `2026.3.0.2`, even if a newer release appears before implementation; Renovate proposes later versions. The claim that this version loads the .NET 11 analyzers rests on the issue report; the check needs a `net11.0` web project and a .NET 11 SDK, so it is not repeated here. Nothing else in the repository names the old version (`tests/tool/run.sh` asserts only the `chaos.repobaseline` entry of the real template, not the ReSharper pin). The scripts `cleanup_code.sh` and `inspect_code.sh` invoke `jb` generically and need no change.
+
+**Renovate scope.** Renovate's built-in `nuget` manager already reads `dotnet-tools.json`, `global.json` and `.props` files by default (verified in the pinned Renovate version `44.181.5`), so no custom manager is needed. Enabling it unrestricted would also update this repository's own projects, the synced `profiles/*/files/**/*.props` and the test fixtures, which is out of scope. Restrict it in this repository's `renovate.json`, not in the shared preset in `renovate/default.json`: the preset is shared by all repositories, which want the default patterns. Use the manager-scoped `nuget.includePaths` and leave the default filename patterns alone: a scratch dry run with `44.181.5` showed that `managerFilePatterns` is added to the manager's defaults instead of replacing them, so it cannot limit the scope, while `includePaths` under `nuget` limited the `nuget` package files to the three template files and left the four `github-actions` workflows unchanged. Illustrative shape, not an exact contract:
+
+```json
+{
+  "enabledManagers": ["github-actions", "nuget"],
+  "nuget": { "includePaths": ["profiles/*/templates/**"] },
+  "packageRules": [{ "matchPackageNames": ["chaos.repobaseline"], "enabled": false }]
+}
+```
+
+The implementer may choose another mechanism only if the dry-run criterion proves it; do not rely on the top-level `ignorePaths` for this, because `--platform=local` does not honor it. The preset's existing rules apply to the template dependencies unchanged: the FluentAssertions hold below version 8 (TST-1), the groups for NUnit and the test SDK, the `bump` range strategy, Dashboard approval for major updates, and the `renovate` label.
+
+**Placeholder.** The template's `chaos.repobaseline` version `{{ToolVersion}}` is not a version, so exclude that package in this repository (`enabled: false`). The tool's own releases are published from this repository, and `init` writes the real version into new repositories.
+
+**Consequences for the templates.** Renovate's own pull requests are excluded from the profile release notes (`renovate[bot]` in `.github/release-drafter-profiles.yml`); a merged template change is delivered by the next profile release regardless. `global.json` in the template will receive SDK updates within the major version; a new SDK major version needs Dashboard approval through the preset. The templates are created-once files, so `sync` never changes the manifest of an existing repository: those repositories keep `2026.2.3.1` until they update it themselves, which their own Renovate `nuget` manager (from `config:recommended` in the shared preset) does by itself. Nothing in `profiles/` other than the three template files changes.
+
+**Rejected alternative.** A release step that refreshes the template versions was also proposed in the issue. It adds release logic and a second mechanism for something Renovate does natively with review through pull requests, so it is not used. Renovate depends on the Renovate app running for this repository (see plan 0026); that is an existing precondition.
+
+PR/MR description must include:
+
+- That `dotnet-tools.json` is a created-once template, so the new ReSharper version reaches only new repositories, after the next profile release, and existing repositories keep their pin until they update it themselves (their Renovate proposes it).
+- That the claim that `2026.3.0.2` loads the .NET 11 analyzers is taken from issue #52 and was not re-run with a .NET 11 project in this change.
+- That Renovate now also updates the versions in `profiles/*/templates` only, with the `chaos.repobaseline` placeholder excluded, and that the shared preset in `renovate/default.json` is unchanged.
+
+Operational follow-up (maintainer, after merge): check that the Renovate Dependency Dashboard of this repository lists or logs the template dependencies (`jetbrains.resharper.globaltools`, `dotnet-coverage`, the NuGet packages of `Directory.Packages.props`, the SDK in `global.json`) and no other new ones (the detected-dependencies view or the hosted run log suffices; a dependency that is already current has no pending update to show), and then start the "Release profiles" workflow when the maintainer wants to ship the new ReSharper version to new repositories. The Renovate app runs on the forge side and only acts on the default branch, so this cannot be observed before the merge. No observation period is specified.

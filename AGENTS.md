@@ -23,7 +23,7 @@ Read `docs/design.md` before changing anything; it describes profiles, the kinds
 | `tests/release/` | Tests for `tool/pack-profiles.sh` and the release scripts |
 | `RepoBaseline.slnx` | The solution with the tool's project and its unit tests |
 | `renovate/default.json` | The shared Renovate preset, described under "Renovate preset" in `docs/design.md` |
-| `renovate.json` | This repository's own Renovate configuration: the shared preset, limited to GitHub Actions |
+| `renovate.json` | This repository's own Renovate configuration: the shared preset, with updates of GitHub Actions and of the versions in the profile templates |
 | `.multi-agent.json` | The reviewer models of the multi-agent review skills |
 | `.claude-plugin/marketplace.json` | The Claude Code plugin marketplace of this repository, which lists the plugin in `plugins/repo-baseline/` |
 | `plugins/repo-baseline/` | The Claude Code plugin with the agent skill `new-repository`, which creates a new repository with `init` and the layout guide |

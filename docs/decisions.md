@@ -299,6 +299,8 @@ Some repositories commit selected Rider files, such as scopes or project setting
 
 Repository-specific rules stay in the repository's `renovate.json`: custom managers and version holds for test images, Dashboard approval for dependency minimums, and presets such as `helpers:pinGitHubActionDigests`.
 
+This repository's own `renovate.json` uses the preset and also keeps the versions in the profile templates current: the `nuget` manager runs only on `profiles/*/templates/**` (`dotnet-tools.json`, `global.json`, `Directory.Packages.props`), and `chaos.repobaseline` is excluded because its template version is a placeholder. A change reaches new repositories only with the next profile release; the preset itself is unchanged.
+
 Repositories reference the preset without a version and follow `main`. `renovate.json` is created once, so `sync` could not keep a pinned tag current, and a forgotten pin would keep old rules without notice. A breaking change to the preset gets a new preset path instead of changing `default.json`.
 
 ### AGT-1: Agents report notes instead of editing `AGENTS.md`

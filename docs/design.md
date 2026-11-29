@@ -192,6 +192,8 @@ Shared Renovate rules are published as a preset in this repository (`renovate/de
 
 The preset contains `config:recommended`, Dependency Dashboard approval for major updates, the `renovate` label, an `ignorePaths` list without `**/tests/**`, the NuGet range strategy, the FluentAssertions hold (TST-1), groups for NUnit, the test SDK and GitHub Actions, and a custom manager for the profile version in `.repo-baseline.json` (see "Versions and distribution"). Custom managers, version holds and other repository-specific rules stay in the repository's `renovate.json` (TOOL-5).
 
+This repository's own `renovate.json` extends the preset and keeps the versions in the profile templates current: it enables the `nuget` manager only for `profiles/*/templates/**`, which covers `dotnet-tools.json`, `global.json` and `Directory.Packages.props`, and excludes `chaos.repobaseline`, whose template version is a placeholder that `init` fills in. A merged update changes only the templates; it reaches new repositories with the next profile release. Existing repositories keep their versions, because templates are created once, and update them with their own Renovate.
+
 Unlike synced content, the preset is not pinned to a release: the reference has no version, so repositories follow `main`. A breaking change gets a new preset path. Renovate on GitLab instances needs a GitHub token to read the preset.
 
 ## Rules for synced content
