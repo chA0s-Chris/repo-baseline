@@ -1763,6 +1763,40 @@ for type in application library; do
     done
 done
 
+test_case "real profiles: init keeps the global.json of the template for target frameworks that its SDK builds"
+new_empty_target "-real-sdk-pin-older"
+run_tool_from "${REAL_BASELINE}" init "${TARGET}" 1.0.0 --ref main --name Sample.Project --type application --forge github \
+    --repository-url "https://github.com/example/Sample.Project" --target-frameworks 'net10.0;net9.0'
+expect_status 0
+expect_no_output "SDK "
+cmp -s "${ROOT}/profiles/dotnet/templates/global.json" "${TARGET}/global.json" || fail "expected global.json to be identical to the template"
+
+# The same profiles with a known SDK 10 pin in global.json, because Renovate keeps the pin of the real template current.
+PINNED_BASELINE="${WORK}/pinned-baseline"
+mkdir -p "${PINNED_BASELINE}"
+git -C "${PINNED_BASELINE}" init --quiet --initial-branch=main
+git -C "${PINNED_BASELINE}" config user.email test@example.invalid
+git -C "${PINNED_BASELINE}" config user.name test
+cp -R "${ROOT}/profiles" "${PINNED_BASELINE}/profiles"
+write "${PINNED_BASELINE}/profiles/dotnet/templates/global.json" '{' '  "sdk": {' '    "version": "10.0.100",' '    "rollForward": "latestFeature",' \
+    '    "allowPrerelease": false' '  }' '}'
+commit "${PINNED_BASELINE}" "pinned SDK 10"
+
+test_case "real profiles: init pins the first SDK of the highest target framework in global.json, and check and sync report nothing"
+new_empty_target "-real-sdk-pin-newer"
+run_tool_from "${PINNED_BASELINE}" init "${TARGET}" 1.0.0 --ref main --name Sample.Project --type application --forge github \
+    --repository-url "https://github.com/example/Sample.Project" --target-frameworks 'net9.0;net11.0;net10.0'
+expect_status 0
+expect_output "global.json: created, SDK 11.0.100 for net11.0"
+expect_file global.json '{' '  "sdk": {' '    "version": "11.0.100",' '    "rollForward": "latestFeature",' '    "allowPrerelease": false' '  }' '}'
+run_tool_from "${PINNED_BASELINE}" check "${TARGET}" --ref main
+expect_status 0
+expect_output "No findings"
+run_tool_from "${PINNED_BASELINE}" sync "${TARGET}" --ref main
+expect_status 0
+expect_no_output "global.json"
+expect_file global.json '{' '  "sdk": {' '    "version": "11.0.100",' '    "rollForward": "latestFeature",' '    "allowPrerelease": false' '  }' '}'
+
 test_case "real profiles: CODESTYLE.md is the shared block and a local section, and a former synced CODESTYLE.md is replaced"
 new_empty_target "-real-codestyle"
 run_tool_from "${REAL_BASELINE}" init "${TARGET}" 1.0.0 --ref main --name Sample.Project --type application --forge github \

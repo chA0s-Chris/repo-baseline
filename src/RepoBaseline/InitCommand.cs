@@ -35,7 +35,7 @@ internal static class InitCommand
 
         foreach (var template in templates.Values.Where(template => blockTargets.All(managed => managed.Path != template.Path)))
         {
-            plan.Add(template.Path, Encoding.UTF8.GetBytes(template.Text), template.Executable);
+            plan.Add(template.Path, Encoding.UTF8.GetBytes(template.Text), template.Executable, template.Note);
         }
 
         foreach (var managed in blockTargets)
@@ -133,7 +133,15 @@ internal static class InitCommand
                     continue;
                 }
 
-                rendered[path] = new RenderedTemplate(path, Templates.Fill(text, values), template.Executable, origin);
+                var filled = Templates.Fill(text, values);
+                var note = default(String);
+                if (path == SdkPin.TemplatePath)
+                {
+                    // The SDK of the template may be too old for a requested target framework (see SdkPin).
+                    (filled, note) = SdkPin.Adjust(filled, options.TargetFrameworks);
+                }
+
+                rendered[path] = new RenderedTemplate(path, filled, template.Executable, origin, note);
             }
         }
 
@@ -217,11 +225,12 @@ internal static class InitCommand
 
         public List<PendingWrite> Writes { get; } = [];
 
-        public void Add(String path, Byte[] content, Boolean executable)
+        public void Add(String path, Byte[] content, Boolean executable, String? note = null)
         {
             if (IsWritable(path, out var fullPath, out var existingPath))
             {
-                Writes.Add(Write(fullPath, existingPath, content, executable, existingPath is null ? "created" : "overwritten"));
+                var description = existingPath is null ? "created" : "overwritten";
+                Writes.Add(Write(fullPath, existingPath, content, executable, note is null ? description : $"{description}, {note}"));
             }
         }
 
