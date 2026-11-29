@@ -72,6 +72,9 @@ jobs:
       - name: Test the release packing
         run: bash tests/release/run.sh
 
+      - name: Test the new-repository skill's repository check
+        run: bash tests/plugin/run.sh
+
       - name: Validate the Renovate preset and configuration
         run: npx --yes --package renovate@44.181.5 -- renovate-config-validator --strict --no-global renovate/default.json renovate.json
 
