@@ -158,7 +158,9 @@ When one fails, stop and report its output. Report a build error for a target fr
 
 ### 11. Commit
 
-Show `git status --short`, confirm that no `.snk` is listed, and ask the user to confirm the first commit. Propose a short message, for example `chore: set up the repository with repo-baseline <release-version>`, and show the complete message with the question, including any trailer that the host adds. Commit only after the confirmation.
+Show `git status --short`, confirm that no `.snk` is listed, and ask the user to confirm the first commit. Propose a short message, for example `chore: set up the repository with repo-baseline <release-version>`. The proposed message has no trailer or attribution line of the skill's own. The rules of the host and the instructions of the user decide whether the commit carries one.
+
+Show the complete message with the question, in the wording that the commit will have. When you know of a rule or instruction that requires a trailer, show the message with it. When a known rule will change the message at commit time and you cannot show the final wording, show the message you have, describe the effect in the question, and commit only after the user confirms it. When you cannot even describe the effect, say in the question that the final message cannot be shown, and commit only after the user explicitly accepts that. In every other case, commit only after the user confirms the shown message.
 
 ### 12. Report
 
