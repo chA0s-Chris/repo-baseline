@@ -1,5 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>chA0s-Chris/repo-baseline//renovate/default"],
-  "enabledManagers": ["github-actions"]
+  "enabledManagers": ["github-actions", "nuget"],
+  "nuget": {
+    "includePaths": ["profiles/*/templates/**"]
+  },
+  "packageRules": [
+    {
+      "description": "The tool version in the templates is a placeholder that init fills in.",
+      "matchPackageNames": ["chaos.repobaseline"],
+      "enabled": false
+    }
+  ]
 }
