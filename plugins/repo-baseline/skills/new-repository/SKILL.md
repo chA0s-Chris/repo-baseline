@@ -122,12 +122,12 @@ In the target directory, create each production project with `dotnet new classli
   }
   ```
 
-- Add every project to the solution with `dotnet sln <Name>.slnx add`.
+- Add every project to the solution with `dotnet sln <Name>.slnx add --include-references false`. An SDK adds referenced projects by default, which fails for a test project whose production project is already in the solution.
 
 ### 8. Create the optional parts
 
 - `docs/`: create `docs/README.md` with one sentence on what the directory will contain.
-- `benchmarks/`: follow the `benchmarks/` section of the layout guide, or the `benchmarks/Directory.Build.props` fallback under "Sources of truth". Create `benchmarks/<Name>.Benchmarks`, an executable project that references the production projects confirmed in step 4, by default `src/<Name>`, and `BenchmarkDotNet`. Its `Program.cs` runs `BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);` and contains no benchmarks yet. `benchmarks/AGENTS.md` says how to run the benchmarks in Release. Add the project to the solution.
+- `benchmarks/`: follow the `benchmarks/` section of the layout guide, or the `benchmarks/Directory.Build.props` fallback under "Sources of truth". Create `benchmarks/<Name>.Benchmarks`, an executable project that references the production projects confirmed in step 4, by default `src/<Name>`, and `BenchmarkDotNet`. Its `Program.cs` runs `BenchmarkSwitcher.FromAssembly(typeof(Program).Assembly).Run(args);` and contains no benchmarks yet. `benchmarks/AGENTS.md` says how to run the benchmarks in Release. Add the project to the solution with `dotnet sln <Name>.slnx add --include-references false`.
 
 ### 9. Fill in the local parts
 

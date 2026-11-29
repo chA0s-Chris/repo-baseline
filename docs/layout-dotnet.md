@@ -107,7 +107,7 @@ The root `AGENTS.md` keeps a table of local development commands with at least t
 
 | File | Kind | Notes |
 |---|---|---|
-| `<Name>.slnx` | created once | The solution uses the XML format (`.slnx`). `init` creates it without projects; add every project in `src/`, `tests/`, `benchmarks/` and `build/` with `dotnet sln <Name>.slnx add`. |
+| `<Name>.slnx` | created once | The solution uses the XML format (`.slnx`). `init` creates it without projects; add every project in `src/`, `tests/`, `benchmarks/` and `build/` with `dotnet sln <Name>.slnx add --include-references false`. |
 | `Directory.Build.props` | created once | Imports `.repo-baseline/Common.props`, then defines the target frameworks (see below) and local overrides. |
 | `Directory.Packages.props` | created once | Enables Central Package Management (`ManagePackageVersionsCentrally`) and contains a `PackageVersion` for every referenced package, including those referenced by synced `.props` files. Projects reference packages without versions. |
 | `global.json` | created once | Pins the SDK: `version` is a full SDK version, `rollForward` is `latestFeature`, `allowPrerelease` is `false`. Renovate updates it. |
@@ -221,7 +221,7 @@ Required inputs:
 Steps:
 
 1. Run `init` with `dnx Chaos.RepoBaseline@<tool-version>`, these inputs and the `repo-baseline` version (see the README). It selects the profiles `common`, `dotnet`, `dotnet-nuget` for published libraries, and `github` or `gitlab`. It writes all synced and created-once files, including an empty `<Name>.slnx`, generates the strong-name key for libraries, and adds `.idea/` and the key's file name to the local part of `.gitignore`. A private repository gets no `LICENSE`, and its file header does not mention the MIT license.
-2. Create the projects in `src/` and `tests/` and add them to the existing `<Name>.slnx` with `dotnet sln <Name>.slnx add`.
+2. Create the projects in `src/` and `tests/` and add them to the existing `<Name>.slnx` with `dotnet sln <Name>.slnx add --include-references false`.
 3. Fill in the local parts: project description and structure in `AGENTS.md`, the project overview in `src/AGENTS.md`, package metadata in `src/Directory.Build.props`, and the package versions in `Directory.Packages.props`.
 4. Add `build/` and the CI workflow if needed. For published libraries, store the Base64-encoded strong-name key as a CI secret.
 5. Run `git init` unless the directory already is the root of a Git repository, then `dotnet tool restore`, `dotnet restore <Name>.slnx`, `./cleanup_code.sh`, `dotnet build -c Release <Name>.slnx`, `dotnet test <Name>.slnx` and the `check` command. `cleanup_code.sh` selects files through Git and can rewrite source and project files, so it needs the repository and runs before the build and the tests. All must succeed before the first commit.
