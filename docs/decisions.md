@@ -314,3 +314,11 @@ When an agent notices something worth recording, it does not edit `AGENTS.md`. I
 **Status:** Confirmed
 
 `ai-plans/AGENTS.md` refers to "the issue number" without naming GitHub or GitLab, so the same file works on both forges.
+
+### AGT-3: New plans use the RDAT structure
+
+**Status:** Confirmed
+
+`ai-plans/AGENTS.md` requires the four [RDAT](https://kenny-codes.net/docs/guided-coding/plan-structures/#rdat) sections for new plans, including follow-ups: Rationale, Decisions, Acceptance Criteria and Technical Details. Decisions have stable IDs, which the acceptance criteria cite. Existing plans keep their format unless the project or user explicitly requires migration.
+
+With only three sections, design decisions were spread over Technical Details, and a reviewer had to work out which criterion verifies which decision. The three-section rule also overrode tooling that defaults to RDAT.
