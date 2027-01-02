@@ -24,6 +24,9 @@
 <!-- BEGIN repo-baseline: implementation-rules -->
 <!-- END repo-baseline: implementation-rules -->
 
+<!-- BEGIN repo-baseline: issue-records -->
+<!-- END repo-baseline: issue-records -->
+
 <!-- BEGIN repo-baseline: code-style-and-inspections -->
 <!-- END repo-baseline: code-style-and-inspections -->
 

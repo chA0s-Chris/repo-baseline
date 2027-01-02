@@ -4,6 +4,9 @@
 # Temporary files of any kind, for people and agents alike
 /tmp/
 
+# Private records of work on issues, see "Issue Records" in AGENTS.md
+/.agent-work/
+
 # Editor backup and lock files
 ~$*
 *~

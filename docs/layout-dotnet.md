@@ -15,6 +15,7 @@ Decisions referenced as `CS-…`, `BLD-…` and so on are recorded in [decisions
 
 ```
 <repository>/
+├── .agent-work/                  ignored
 ├── .github/                      GitHub only
 │   ├── copilot-instructions.md   block
 │   └── workflows/                described
@@ -86,7 +87,7 @@ When the repository has a `build/` project, the bootstrap scripts are added to t
 
 | File | Kind | Notes |
 |---|---|---|
-| `AGENTS.md` | block | Local: project description, project structure, local development commands, and pointers to nested `AGENTS.md` files. Synced blocks: implementation rules, code style and inspections, and notes from agents (AGT-1). |
+| `AGENTS.md` | block | Local: project description, project structure, local development commands, and pointers to nested `AGENTS.md` files. Synced blocks: implementation rules, issue records (AGT-4), code style and inspections, and notes from agents (AGT-1). |
 | `CLAUDE.md` | synced | Only points to `AGENTS.md`. |
 | `ai-plans/AGENTS.md` | synced | Rules for Guided Coding plans and plan deviation files. |
 | `.github/copilot-instructions.md` | block | The shared block lists directories that code reviews ignore. Repository-specific review hints follow it. |
@@ -202,8 +203,38 @@ Optional. `docs/` contains user and architecture documentation. `dist/` contains
 
 - `artifacts/` holds build output, packages and coverage reports.
 - `tmp/` is for temporary files of any kind, for people and agents alike.
+- `.agent-work/` gives access to the private issue records, see below.
 
-Both are in the shared `.gitignore` block. `.idea/` is ignored in the local part, which `init` creates (TOOL-4).
+All three are in the shared `.gitignore` block. `.idea/` is ignored in the local part, which `init` creates (TOOL-4).
+
+### Issue records
+
+Workflows that work on an issue can keep private records, so that the next contributor knows what happened, where work stopped and why decisions were made. The `issue-records` block in `AGENTS.md` contains the rules for agents (AGT-4); this section describes the same rules. Records are created only as needed, and every issue has one history with up to two files:
+
+- `decisions.md`: significant choices with their rationale and consequences. Explicit human requirements are kept apart from engineering choices.
+- `work-log.md`: timestamped milestones by workflow phase, including checks, pauses, decisions and resumptions, without session transcripts or secrets.
+
+| Storage | Place of the histories | Entry in `.agent-work/` |
+|---|---|---|
+| Repository-wide (default) | `agent-work/` in the common Git directory, which `git rev-parse --path-format=absolute --git-common-dir` prints. All linked worktrees share it. | symbolic link to the history |
+| Checkout-local | `.agent-work/` at the root of the checkout | real directory with the files |
+| Central (optional) | a configured root directory with a separate directory per repository | symbolic link to the history |
+
+With the default storage, the checkout view of the records for the plan `0123-example.md` looks like this:
+
+```
+.agent-work/
+└── 0123-example/                 link to the history
+    ├── decisions.md
+    └── work-log.md
+```
+
+- **Identity**: a history belongs to a repository and an issue, including host and project where needed. Both files record these identities, and workflows verify them before they resume work or curate material for publication. They look for a history with the same identities before they create one, so a changed issue title or a frozen plan never starts another. The plan name without extension and freeze timestamp is only a readable label.
+- **Checkout entries**: `.agent-work/` is a real directory, because the ignore pattern does not match a symbolic link at the root. It has one entry per issue worked on in that checkout. Workflows create links only when this is authorized and supported, verify that the paths are ignored and untracked, and verify the target of an existing link before they reuse it. For a link, they check the entry itself, because Git does not look behind it. Existing records and unrelated links are preserved.
+- **Direct links**: private progress reports and handoffs link the files directly. When symbolic links are not supported or the name of an entry is taken, these direct links are the only access.
+- **Limits**: on resume, the records are checked against the current requirements, plan and implementation. They never grant permission, and the rules for unrelated observations and follow-up issues still apply. Records and their private details stay out of version control and published descriptions. The maintainer decides on retention, deletion and archiving.
+
+The `repo-baseline` tool only provides the ignore rule and the block. It needs no placeholder, creates no links, and never creates, reads, publishes or removes records; that is up to the workflows.
 
 ## Creating a New Repository
 
