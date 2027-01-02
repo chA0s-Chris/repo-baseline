@@ -15,5 +15,8 @@
 <!-- BEGIN repo-baseline: implementation-rules -->
 <!-- END repo-baseline: implementation-rules -->
 
+<!-- BEGIN repo-baseline: issue-records -->
+<!-- END repo-baseline: issue-records -->
+
 <!-- BEGIN repo-baseline: notes-from-agents -->
 <!-- END repo-baseline: notes-from-agents -->

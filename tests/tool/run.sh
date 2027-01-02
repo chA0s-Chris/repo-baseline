@@ -1833,6 +1833,138 @@ done
 run_tool_from "${REAL_BASELINE}" check "${TARGET}" --ref main
 expect_status 0
 
+# Lists the managed blocks of the target's AGENTS.md in file order, on one line. A block counts only with both markers.
+agents_blocks() {
+    awk '/^<!-- BEGIN repo-baseline: .* -->$/ { id = $4 }
+        /^<!-- END repo-baseline: .* -->$/ && $4 == id { print id; id = "" }' "${1:-${TARGET}/AGENTS.md}" | paste -sd ' '
+}
+
+expect_agents_blocks() {
+    OUTPUT=$(agents_blocks "${@:2}")
+    [ "${OUTPUT}" = "$1" ] || fail "expected the AGENTS.md blocks: $1"
+}
+
+# Expects the ignore rule inside the managed gitignore block and the guidance with its heading.
+expect_issue_records_content() {
+    grep -qxF '/.agent-work/' <(sed -n '/^# BEGIN repo-baseline: gitignore$/,/^# END repo-baseline: gitignore$/p' "${TARGET}/.gitignore") \
+        || fail "expected the gitignore block to contain /.agent-work/"
+    grep -A 1 -xF '<!-- BEGIN repo-baseline: issue-records -->' "${TARGET}/AGENTS.md" | grep -qxF '## Issue Records' \
+        || fail "expected the issue-records block to start with its heading"
+}
+
+expect_ignored() {
+    git -C "$1" check-ignore --quiet -- "$2" || fail "expected Git to ignore $2 in $1"
+}
+
+expect_clean_status() {
+    OUTPUT=$(git -C "$1" status --porcelain --untracked-files=all)
+    [ -z "${OUTPUT}" ] || fail "expected a clean status in $1"
+}
+
+test_case "real profiles: init ignores only the root .agent-work/, documents issue records and creates none"
+new_empty_target "-real-issue-records"
+run_tool_from "${REAL_BASELINE}" init "${TARGET}" 1.0.0 --ref main --name Sample.Project --type application --forge github \
+    --repository-url "https://github.com/example/Sample.Project" --target-frameworks net10.0
+expect_status 0
+expect_issue_records_content
+expect_agents_blocks 'implementation-rules issue-records code-style-and-inspections notes-from-agents'
+# init always uses the template of dotnet, so the order in the template of common is compared directly.
+expect_agents_blocks 'implementation-rules issue-records notes-from-agents' "${ROOT}/profiles/common/templates/AGENTS.md"
+expect_no_file .agent-work
+expect_no_file .git/agent-work
+run_tool_from "${REAL_BASELINE}" check "${TARGET}" --ref main
+expect_status 0
+git -C "${TARGET}" config user.email test@example.invalid
+git -C "${TARGET}" config user.name test
+commit "${TARGET}" "initialized"
+write "${TARGET}/.agent-work/0123-example/decisions.md" 'Decisions.'
+write "${TARGET}/.agent-work/0123-example/work-log.md" 'Work log.'
+write "${TARGET}/src/.agent-work/example.md" 'Example.'
+write "${TARGET}/ai-plans/0123-example.md" 'Plan.'
+expect_ignored "${TARGET}" .agent-work/0123-example/decisions.md
+expect_ignored "${TARGET}" .agent-work/0123-example/work-log.md
+OUTPUT=$(git -C "${TARGET}" status --porcelain --untracked-files=all)
+[ "${OUTPUT}" = '?? ai-plans/0123-example.md'$'\n''?? src/.agent-work/example.md' ] \
+    || fail "expected only the plan and the nested .agent-work/ to be untracked"
+
+test_case "real profiles: linked worktrees reach the same issue records through ignored links"
+new_empty_target "-real-issue-worktrees"
+run_tool_from "${REAL_BASELINE}" init "${TARGET}" 1.0.0 --ref main --name Sample.Project --type application --forge github \
+    --repository-url "https://github.com/example/Sample.Project" --target-frameworks net10.0
+expect_status 0
+git -C "${TARGET}" config user.email test@example.invalid
+git -C "${TARGET}" config user.name test
+commit "${TARGET}" "initialized"
+# Outside the target, because a worktree inside it would show up in the status of the target.
+git -C "${TARGET}" worktree add --quiet -b other "${TARGET}-linked"
+common_directory=$(git -C "${TARGET}" rev-parse --path-format=absolute --git-common-dir)
+OUTPUT=$(git -C "${TARGET}-linked" rev-parse --path-format=absolute --git-common-dir)
+[ "${OUTPUT}" = "${common_directory}" ] || fail "expected both worktrees to have the common Git directory ${common_directory}"
+write "${common_directory}/agent-work/example-history/decisions.md" 'Decisions.'
+write "${common_directory}/agent-work/example-history/work-log.md" 'Work log.'
+for worktree in "${TARGET}" "${TARGET}-linked"; do
+    mkdir "${worktree}/.agent-work"
+    ln -s "${common_directory}/agent-work/example-history" "${worktree}/.agent-work/0123-example"
+    for record in decisions.md work-log.md; do
+        cmp -s "${common_directory}/agent-work/example-history/${record}" "${worktree}/.agent-work/0123-example/${record}" \
+            || fail "expected ${worktree} to reach ${record}"
+    done
+    # The link itself: git check-ignore refuses paths behind a symbolic link.
+    expect_ignored "${worktree}" .agent-work/0123-example
+    expect_clean_status "${worktree}"
+done
+
+# The profiles of an earlier release, without the ignore rule and the block.
+git -C "${REAL_BASELINE}" switch --quiet -c before-issue-records
+sed -i '/"id": "issue-records"/d' "${REAL_BASELINE}/profiles/common/profile.json"
+rm "${REAL_BASELINE}/profiles/common/blocks/agents-issue-records.md"
+sed -i '\#^/\.agent-work/$#d' "${REAL_BASELINE}/profiles/common/blocks/gitignore-core.gitignore"
+commit "${REAL_BASELINE}" "before issue records"
+git -C "${REAL_BASELINE}" switch --quiet main
+
+test_case "real profiles: sync adds the issue records content to a repository with only common and keeps its records and local content"
+new_target '["common"]'
+write "${TARGET}/AGENTS.md" '# Root AGENTS.md' '' 'Local instructions.'
+run_tool_from "${REAL_BASELINE}" sync "${TARGET}" --ref before-issue-records
+expect_status 0
+if grep -qxF '/.agent-work/' "${TARGET}/.gitignore"; then fail "expected no ignore rule from the earlier profiles"; fi
+expect_agents_blocks 'implementation-rules notes-from-agents'
+printf '%s\n' '' '## Local Section' '' 'More local instructions.' >> "${TARGET}/AGENTS.md"
+agents_before=$(cat "${TARGET}/AGENTS.md")
+printf '%s\n' '' '# Local patterns' '/.agent-work-local/' '.idea/' >> "${TARGET}/.gitignore"
+run_tool_from "${REAL_BASELINE}" sync "${TARGET}" --ref main
+expect_status 0
+expect_no_file .agent-work
+expect_no_file .git/agent-work
+# Back to the earlier release, now with records, whose bytes must survive the update.
+run_tool_from "${REAL_BASELINE}" sync "${TARGET}" --ref before-issue-records
+expect_status 0
+for records in .agent-work/0123-example .git/agent-work/example-history; do
+    mkdir -p "${TARGET}/${records}"
+    printf '\xef\xbb\xbfDecisions.\r\n' > "${TARGET}/${records}/decisions.md"
+    printf 'Work log without a final newline \xff' > "${TARGET}/${records}/work-log.md"
+done
+records_before=$(cd "${TARGET}" && find .agent-work .git/agent-work -type f -exec sha256sum {} + | LC_ALL=C sort)
+run_tool_from "${REAL_BASELINE}" sync "${TARGET}" --ref main
+expect_status 0
+expect_issue_records_content
+mapfile -t guidance < "${ROOT}/profiles/common/blocks/agents-issue-records.md"
+mapfile -t agents_lines <<< "${agents_before}"
+# The block is appended to the unchanged earlier file, which ends with the local section.
+expect_file AGENTS.md "${agents_lines[@]}" '' '<!-- BEGIN repo-baseline: issue-records -->' "${guidance[@]}" '<!-- END repo-baseline: issue-records -->'
+OUTPUT=$(sed '1,/^# END repo-baseline: gitignore$/d' "${TARGET}/.gitignore")
+[ "${OUTPUT}" = $'\n# Local patterns\n/.agent-work-local/\n.idea/' ] || fail "expected the local ignore patterns to stay as they are"
+OUTPUT=$(cd "${TARGET}" && find .agent-work .git/agent-work -type f -exec sha256sum {} + | LC_ALL=C sort)
+[ "${OUTPUT}" = "${records_before}" ] || fail "expected sync to keep the records byte for byte"
+run_tool_from "${REAL_BASELINE}" check "${TARGET}" --ref main
+expect_status 0
+files_before=$(cd "${TARGET}" && find . -type f -exec sha256sum {} + | LC_ALL=C sort)
+run_tool_from "${REAL_BASELINE}" sync "${TARGET}" --ref main
+expect_status 0
+expect_output "is up to date with"
+OUTPUT=$(cd "${TARGET}" && find . -type f -exec sha256sum {} + | LC_ALL=C sort)
+[ "${OUTPUT}" = "${files_before}" ] || fail "expected a second sync to change nothing"
+
 echo
 if [ "${FAILURES}" -eq 0 ]; then
     # A passing run leaves nothing behind. Every fixture is a Git repository, which IDEs pick up as a VCS root.

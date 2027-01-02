@@ -22,14 +22,14 @@ D1, D3–D7 and D9 are requirements of the issue. D2 and the parts of D4 and D8 
 
 ## Acceptance Criteria
 
-- [ ] A repository that `init` creates from the real profiles contains the ignore rule and the `issue-records` block with its heading, directly after `implementation-rules`, and `check` passes. The root template of `common` has the markers in the same place. (D1, D2)
-- [ ] An existing repository that selects only `common` and lacks the new content gets the ignore rule in its `gitignore` block and the `issue-records` block at the end of `AGENTS.md` through `sync`, and `check` passes. A second `sync` changes nothing. (D1, D2, D9)
-- [ ] Syncing such an existing repository leaves records in `.agent-work/` and in `agent-work/` of the Git directory unchanged byte for byte, and keeps the text of unrelated ignore patterns and repository-specific agent instructions. (D7, D9)
-- [ ] In an initialized repository, Git ignores `.agent-work/0123-example/decisions.md` and `.agent-work/0123-example/work-log.md`, while `src/.agent-work/example.md` and `ai-plans/0123-example.md` show up as untracked. (D1)
-- [ ] In two linked worktrees, `git rev-parse --path-format=absolute --git-common-dir` prints the same directory, and a link `.agent-work/0123-example` in each reaches the same records below its `agent-work/`. Git ignores the link entry itself, and the status of both worktrees is clean. (D1, D3, D5)
-- [ ] Neither `init` nor `sync` creates `.agent-work/` in the checkout or `agent-work/` in the Git directory. `src/RepoBaseline/` is unchanged. (D7)
-- [ ] The implementer compares the block and the layout guide with D3–D6 and with the proposed change in the issue, rule by rule. Both state every rule, including the direct-link fallback, and nothing contradicts. (D3, D4, D5, D6, D8)
-- [ ] The layout guide lists `.agent-work/` in its overview and under the ignored directories, and names the new block for `AGENTS.md`. `docs/decisions.md` has the entry AGT-4 as D8 describes it. (D1, D2, D8)
+- [x] A repository that `init` creates from the real profiles contains the ignore rule and the `issue-records` block with its heading, directly after `implementation-rules`, and `check` passes. The root template of `common` has the markers in the same place. (D1, D2)
+- [x] An existing repository that selects only `common` and lacks the new content gets the ignore rule in its `gitignore` block and the `issue-records` block at the end of `AGENTS.md` through `sync`, and `check` passes. A second `sync` changes nothing. (D1, D2, D9)
+- [x] Syncing such an existing repository leaves records in `.agent-work/` and in `agent-work/` of the Git directory unchanged byte for byte, and keeps the text of unrelated ignore patterns and repository-specific agent instructions. (D7, D9)
+- [x] In an initialized repository, Git ignores `.agent-work/0123-example/decisions.md` and `.agent-work/0123-example/work-log.md`, while `src/.agent-work/example.md` and `ai-plans/0123-example.md` show up as untracked. (D1)
+- [x] In two linked worktrees, `git rev-parse --path-format=absolute --git-common-dir` prints the same directory, and a link `.agent-work/0123-example` in each reaches the same records below its `agent-work/`. Git ignores the link entry itself, and the status of both worktrees is clean. (D1, D3, D5)
+- [x] Neither `init` nor `sync` creates `.agent-work/` in the checkout or `agent-work/` in the Git directory. `src/RepoBaseline/` is unchanged. (D7)
+- [x] The implementer compares the block and the layout guide with D3–D6 and with the proposed change in the issue, rule by rule. Both state every rule, including the direct-link fallback, and nothing contradicts. (D3, D4, D5, D6, D8)
+- [x] The layout guide lists `.agent-work/` in its overview and under the ignored directories, and names the new block for `AGENTS.md`. `docs/decisions.md` has the entry AGT-4 as D8 describes it. (D1, D2, D8)
 
 ## Technical Details
 

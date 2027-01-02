@@ -322,3 +322,11 @@ When an agent notices something worth recording, it does not edit `AGENTS.md`. I
 `ai-plans/AGENTS.md` requires the four [RDAT](https://kenny-codes.net/docs/guided-coding/plan-structures/#rdat) sections for new plans, including follow-ups: Rationale, Decisions, Acceptance Criteria and Technical Details. Decisions have stable IDs, which the acceptance criteria cite. Existing plans keep their format unless the project or user explicitly requires migration.
 
 With only three sections, design decisions were spread over Technical Details, and a reviewer had to work out which criterion verifies which decision. The three-section rule also overrode tooling that defaults to RDAT.
+
+### AGT-4: Private issue records stay outside version control
+
+**Status:** Confirmed
+
+Workflows may keep a decision record and a work log per issue. The shared `.gitignore` block ignores `/.agent-work/`, where a checkout gives access to them. The pattern is anchored to the repository root, so directories of the same name elsewhere are unaffected. By default, the records are in the common Git directory, which all linked worktrees share. Each history belongs to a verified repository and issue identity. The `issue-records` block in `AGENTS.md` contains the rules.
+
+The next contributor needs to know what happened, where work stopped and why decisions were made, also in another session or worktree, but these notes do not belong in the project history. Creating, linking and cleaning up records is up to the workflows; the tool never touches them.
